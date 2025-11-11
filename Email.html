@@ -1,0 +1,192 @@
+<!-- === EMAIL & SOCIAL MEDIA SERVICE WIDGET === -->
+<div id="serviceWidgetContainer">
+  <!-- EMAIL CARD -->
+  <div class="card">
+    <h3>Email Accounts</h3>
+    <p>Verified, ready-to-use premium email accounts with high trust.</p>
+    <button id="viewEmailsBtn">View Email List</button>
+  </div>
+
+  <!-- SOCIAL MEDIA CARD -->
+  <div class="card">
+    <h3>Social Media Services</h3>
+    <p>Buy TikTok & Instagram followers and likes instantly.</p>
+    <button id="viewSocialBtn">View Services</button>
+  </div>
+
+  <!-- EMAIL PANEL -->
+  <div id="emailPanel" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3>Email Accounts</h3>
+      <button id="closeEmailPanelBtn" class="closeBtn">×</button>
+    </div>
+    <div id="emailList"></div>
+  </div>
+
+  <!-- SOCIAL MEDIA PANEL -->
+  <div id="socialPanel" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h3>Social Media Services</h3>
+      <button id="closeSocialPanelBtn" class="closeBtn">×</button>
+    </div>
+    <div style="display:flex; margin-bottom:1rem;">
+      <button id="tiktokTab" class="tab active">TikTok</button>
+      <button id="instagramTab" class="tab">Instagram</button>
+    </div>
+    <div id="socialList"></div>
+  </div>
+</div>
+
+<style>
+/* General styling */
+#serviceWidgetContainer * { box-sizing:border-box; font-family:'Poppins', sans-serif; }
+#serviceWidgetContainer .card { background:#fff; padding:1rem; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.1); margin:1rem; }
+#serviceWidgetContainer .card h3 { margin-top:0; }
+#serviceWidgetContainer .card button { border:none; padding:10px 16px; border-radius:8px; cursor:pointer; }
+#serviceWidgetContainer #viewEmailsBtn { background:#0a84ff; color:#fff; }
+#serviceWidgetContainer #viewSocialBtn { background:#ff2d55; color:#fff; }
+
+/* Panels */
+#serviceWidgetContainer .panel {
+  position:fixed; top:0; right:-100%; width:360px; height:100%; background:#fff;
+  box-shadow:-2px 0 8px rgba(0,0,0,0.2); transition:right 0.3s ease; z-index:10000; padding:1rem; overflow-y:auto;
+}
+#serviceWidgetContainer .panel h3 { margin-top:0; }
+#serviceWidgetContainer .panel button.closeBtn { background:none; border:none; font-size:20px; cursor:pointer; }
+
+/* Tabs */
+#serviceWidgetContainer .tab { flex:1; padding:8px; border:none; cursor:pointer; }
+#serviceWidgetContainer .tab.active { background:#ff2d55; color:#fff; }
+
+/* Quick buttons and inputs */
+#serviceWidgetContainer .quickBtn { margin:2px; padding:4px 8px; border:none; background:#0a84ff; color:#fff; border-radius:4px; cursor:pointer; }
+#serviceWidgetContainer .quantitySelect, #serviceWidgetContainer .accountInput { padding:6px; margin-bottom:6px; border:1px solid #ccc; border-radius:4px; width:100%; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const container = document.getElementById('serviceWidgetContainer');
+
+  const emails = [
+    { name: "travelhub@gmail.com", country: "US", price: 1, paymentPage: "email-payment.html" },
+    { name: "luxurybrand@mail.com", country: "UK", price: 1, paymentPage: "email-payment.html" },
+    { name: "techinspo@yahoo.com", country: "CA", price: 1, paymentPage: "email-payment.html" },
+    { name: "creatorzone@gmail.com", country: "AU", price: 1, paymentPage:"email-payment.html" },
+    { name: "mediahouse@mail.com", country: "DE", price: 1, paymentPage: "email-payment.html" },
+    { name: "influencer@gmail.com", country: "FR", price: 1, paymentPage: "email-payment.html" },
+    { name: "music@outlook.com", country: "NG", price: 1, paymentPage: "email-payment.html" },
+    { name: "trendhub@mail.com", country: "KE", price: 1, paymentPage: "email-payment.html" },
+    { name: "bizconnect@gmail.com", country: "IN", price: 1, paymentPage: "email-payment.html" },
+    { name: "festylezone@mail.com", country: "ZA", price: 1, paymentPage: "email-payment.html" }
+  ];
+
+  const socialServices = {
+    TikTok: [
+      { name: "Followers", pricePerThousand: 4, paymentPage: "social-payment.html" },
+      { name: "Likes", pricePerThousand: 2, paymentPage: "social-payment.html" }
+    ],
+    Instagram: [
+      { name: "Followers", pricePerThousand: 8, paymentPage: "social-payment.html" },
+      { name: "Likes", pricePerThousand: 2, paymentPage: "social-payment.html" }
+    ]
+  };
+
+  const quantityOptions = []; 
+  for (let i = 1000; i <= 1000000; i+=1000) quantityOptions.push(i);
+  const quickQuantities = [1000,5000,10000,50000,100000];
+
+  // === EMAIL PANEL ===
+  const emailListContainer = container.querySelector('#emailList');
+  emails.forEach(email => {
+    const div = document.createElement('div');
+    div.style = "display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:8px; border-bottom:1px solid #eee;";
+    div.innerHTML = `
+      <div>
+        <strong>${email.name}</strong><br>
+        <small>${email.country}</small><br>
+        <span style="color:#0a84ff; font-weight:600;">$${email.price}</span>
+      </div>
+      <button style="background:#0a84ff; color:#fff; border:none; padding:6px 10px; border-radius:6px; cursor:pointer;">Select</button>
+    `;
+    const btn = div.querySelector('button');
+    btn.addEventListener('click',()=> {
+      window.location.href = `${email.paymentPage}?email=${encodeURIComponent(email.name)}&price=${email.price}`;
+    });
+    emailListContainer.appendChild(div);
+  });
+
+  // === SOCIAL PANEL ===
+  const socialListContainer = container.querySelector('#socialList');
+  function loadSocialServices(platform){
+    socialListContainer.innerHTML = '';
+    socialServices[platform].forEach(service=>{
+      const div = document.createElement('div');
+      div.style = "display:flex; flex-direction:column; margin-bottom:15px; padding:8px; border-bottom:1px solid #eee; border-radius:6px;";
+
+      const quickButtonsHTML = quickQuantities.map(q => `<button class="quickBtn" data-value="${q}">${q}</button>`).join('');
+      div.innerHTML = `
+        <div style="margin-bottom:6px;">
+          <strong>${service.name}</strong> - <small>${platform}</small><br>
+          <span style="color:#ff2d55; font-weight:600;">$${service.pricePerThousand} per 1000 ${service.name.toLowerCase()}</span>
+        </div>
+        <div style="display:flex; flex-direction:column;">
+          <div style="margin-bottom:6px;">Quick quantities: ${quickButtonsHTML}</div>
+          <select class="quantitySelect"><option value="">Select quantity</option>${quantityOptions.map(q=>`<option value="${q}">${q}</option>`).join('')}</select>
+          <input type="text" placeholder="Enter your account link" class="accountInput"/>
+          <div style="margin-bottom:6px; font-weight:bold; color:#ff2d55;">Total: $<span class="totalPrice">0</span></div>
+          <button style="background:#ff2d55; color:#fff; border:none; padding:6px 10px; border-radius:6px; cursor:pointer;">Select</button>
+        </div>
+      `;
+      socialListContainer.appendChild(div);
+
+      const quantitySelect = div.querySelector('.quantitySelect');
+      const accountInput = div.querySelector('.accountInput');
+      const totalPriceEl = div.querySelector('.totalPrice');
+      const selectBtn = div.querySelector('button');
+      const quickBtns = div.querySelectorAll('.quickBtn');
+
+      quickBtns.forEach(btn => {
+        btn.addEventListener('click',()=> {
+          const value = parseInt(btn.dataset.value);
+          quantitySelect.value = value;
+          totalPriceEl.textContent = ((value/1000)*service.pricePerThousand).toFixed(2);
+        });
+      });
+
+      quantitySelect.addEventListener('change',()=>{
+        const qty = parseInt(quantitySelect.value)||0;
+        totalPriceEl.textContent = ((qty/1000)*service.pricePerThousand).toFixed(2);
+      });
+
+      selectBtn.addEventListener('click',()=>{
+        const qty = parseInt(quantitySelect.value);
+        const account = accountInput.value.trim();
+        if(!qty){alert("Please select a quantity."); return;}
+        if(!account){alert("Please enter your account link."); return;}
+        const total = ((qty/1000)*service.pricePerThousand).toFixed(2);
+        window.location.href = `${service.paymentPage}?service=${encodeURIComponent(service.name)}&platform=${platform}&quantity=${qty}&account=${encodeURIComponent(account)}&total=${total}`;
+      });
+    });
+  }
+
+  loadSocialServices('TikTok');
+
+  // === TAB SWITCH ===
+  container.querySelector('#tiktokTab').addEventListener('click',()=>{
+    loadSocialServices('TikTok');
+    container.querySelector('#tiktokTab').classList.add('active');
+    container.querySelector('#instagramTab').classList.remove('active');
+  });
+  container.querySelector('#instagramTab').addEventListener('click',()=>{
+    loadSocialServices('Instagram');
+    container.querySelector('#instagramTab').classList.add('active');
+    container.querySelector('#tiktokTab').classList.remove('active');
+  });
+
+  // === OPEN/CLOSE PANELS ===
+  container.querySelector('#viewEmailsBtn').addEventListener('click',()=>{container.querySelector('#emailPanel').style.right='0';});
+  container.querySelector('#viewSocialBtn').addEventListener('click',()=>{container.querySelector('#socialPanel').style.right='0';});
+  container.querySelector('#closeEmailPanelBtn').addEventListener('click',()=>{container.querySelector('#emailPanel').style.right='-100%';});
+  container.querySelector('#closeSocialPanelBtn').addEventListener('click',()=>{container.querySelector('#socialPanel').style.right='-100%';});
+});
+</script>

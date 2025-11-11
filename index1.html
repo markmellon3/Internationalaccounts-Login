@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>International Accounts - Login</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #004aad, #00b4db);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+    .container {
+      width: 380px;
+      background: rgba(255,255,255,0.15);
+      padding: 35px;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+      text-align: center;
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 10;
+    }
+    h2 { margin-bottom: 15px; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    .password-wrapper { position: relative; width: 100%; margin: 6px 0; }
+    .toggle-pass {
+      position: absolute; right: 10px; top: 50%;
+      transform: translateY(-50%);
+      color: #fff; font-size: 13px; cursor: pointer; user-select: none;
+    }
+    .strength-msg { text-align: left; font-size: 12px; margin-top: -4px; margin-bottom: 4px; color: #fff; }
+    button {
+      width: 100%; padding: 10px; margin-top: 10px;
+      border: none; border-radius: 6px;
+      background: #fff; color: #004aad; font-weight: bold;
+      cursor: pointer; transition: background 0.2s ease;
+    }
+    button:hover { background: #f0f0f0; }
+    .toggle { margin-top: 10px; color: #ffe; font-size: 14px; cursor: pointer; }
+    .hidden { display: none; }
+    .msg { margin-top: 10px; font-size: 13px; color: #ffe; }
+    #forgotPasswordLink { margin-top:5px; font-size:13px; cursor:pointer; color:yellow; }
+    #loaderOverlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 999; opacity: 0; visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    #loaderOverlay.active { opacity: 1; visibility: visible; }
+    .spinner {
+      width: 60px; height: 60px; border: 6px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="loaderOverlay"><div class="spinner"></div></div>
+  <div class="container">
+    <h2>🌐 International Accounts</h2>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Email" required>
+      <div class="password-wrapper">
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <span class="toggle-pass" id="toggleLoginPass">Show</span>
+      </div>
+      <button id="loginBtn">Login</button>
+      <div id="forgotPasswordLink" class="toggle">Forgot password?</div>
+      <div class="toggle" id="showSignup">Don’t have an account? Sign up</div>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div id="signupForm" class="hidden">
+      <input type="text" id="firstName" placeholder="First Name" required>
+      <input type="text" id="lastName" placeholder="Last Name" required>
+      <input type="email" id="signupEmail" placeholder="Email" required>
+      <input type="tel" id="phone" placeholder="Phone Number" required>
+      <div class="password-wrapper">
+        <input type="password" id="signupPassword" placeholder="Create Password" required>
+      </div>
+      <div class="strength-msg" id="passwordStrength"></div>
+      <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+      <button id="signupBtn">Create Account</button>
+      <div class="toggle" id="showLogin">Already have an account? Login</div>
+    </div>
+
+    <div class="msg" id="message"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, setPersistence, browserLocalPersistence, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.5.0/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBzxCaVcodoTS7C8P166NGsLzV-uMkcwYw",
+      authDomain: "markmellon-in.firebaseapp.com",
+      databaseURL: "https://markmellon-in-default-rtdb.firebaseio.com",
+      projectId: "markmellon-in",
+      storageBucket: "markmellon-in.firebasestorage.app",
+      messagingSenderId: "503954320627",
+      appId: "1:503954320627:web:924dfd37dcf53af2481b86",
+      measurementId: "G-S66KTPXQPE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const analytics = getAnalytics(app);
+    setPersistence(auth, browserLocalPersistence);
+
+    const msg = document.getElementById("message");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const passwordInput = document.getElementById("signupPassword");
+    const strengthMsg = document.getElementById("passwordStrength");
+    const loader = document.getElementById("loaderOverlay");
+    const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+
+    // --- Redirect already logged in users from login page ---
+    onAuthStateChanged(auth, user => {
+      if(user) window.location.href="index.html";
+    });
+
+    // --- Toggle Forms ---
+    document.getElementById("showSignup").onclick = () => {
+      loginForm.classList.add("hidden");
+      signupForm.classList.remove("hidden");
+      msg.textContent = "";
+    };
+    document.getElementById("showLogin").onclick = () => {
+      signupForm.classList.add("hidden");
+      loginForm.classList.remove("hidden");
+      msg.textContent = "";
+    };
+
+    // --- Login ---
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
+      if(!email || !password){ msg.style.color="yellow"; msg.textContent="Enter email and password."; return; }
+      loader.classList.add("active");
+      try{
+        await signInWithEmailAndPassword(auth,email,password);
+        loader.classList.remove("active");
+        window.location.href="index.html";
+      }catch(err){
+        loader.classList.remove("active");
+        msg.style.color="yellow"; msg.textContent="Invalid login details!";
+      }
+    });
+
+    // --- Forgot Password ---
+    forgotPasswordLink.addEventListener("click", async () => {
+      const email = prompt("Enter your registered email:");
+      if(!email) return;
+      loader.classList.add("active");
+      try{
+        await sendPasswordResetEmail(auth,email);
+        loader.classList.remove("active");
+        msg.style.color="lightgreen"; msg.textContent="Password reset link sent!";
+      }catch(err){
+        loader.classList.remove("active");
+        msg.style.color="yellow"; msg.textContent="Error: "+err.message;
+      }
+    });
+
+    // --- Signup ---
+    document.getElementById("signupBtn").addEventListener("click", async () => {
+      const first = document.getElementById("firstName").value.trim();
+      const last = document.getElementById("lastName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const pass = document.getElementById("signupPassword").value;
+      const confirm = document.getElementById("confirmPassword").value;
+
+      if(!first || !last || !email || !phone || !pass || !confirm){
+        msg.style.color="yellow"; msg.textContent="Please fill all fields."; return;
+      }
+      if(pass!==confirm){ msg.style.color="yellow"; msg.textContent="Passwords do not match!"; return; }
+
+      loader.classList.add("active");
+      try{
+        const userCred = await createUserWithEmailAndPassword(auth,email,pass);
+        await setDoc(doc(db,"users",userCred.user.uid),{
+          firstName:first,
+          lastName:last,
+          email:email,
+          phone:phone,
+          createdAt:new Date().toISOString()
+        });
+        loader.classList.remove("active");
+        window.location.href="index.html"; // ✅ Directly go to homepage after signup
+      }catch(err){
+        loader.classList.remove("active");
+        msg.style.color="yellow"; msg.textContent=err.message;
+      }
+    });
+
+    // --- Password toggle ---
+    const loginPassInput = document.getElementById("loginPassword");
+    const toggleLoginPass = document.getElementById("toggleLoginPass");
+    toggleLoginPass.addEventListener("click",()=>{
+      if(loginPassInput.type==="password"){ loginPassInput.type="text"; toggleLoginPass.textContent="Hide"; }
+      else{ loginPassInput.type="password"; toggleLoginPass.textContent="Show"; }
+    });
+
+    // --- Password Strength ---
+    passwordInput.addEventListener("input",()=>{
+      const val = passwordInput.value;
+      let strength=0;
+      if(val.length>=6) strength++;
+      if(/[A-Z]/.test(val)) strength++;
+      if(/[0-9]/.test(val)) strength++;
+      if(/[^A-Za-z0-9]/.test(val)) strength++;
+      if(strength<=1){ strengthMsg.textContent="Weak password"; strengthMsg.style.color="red"; }
+      else if(strength===2||strength===3){ strengthMsg.textContent="Medium password"; strengthMsg.style.color="orange"; }
+      else if(strength===4){ strengthMsg.textContent="Strong password"; strengthMsg.style.color="lightgreen"; }
+      else strengthMsg.textContent="";
+    });
+  </script>
+</body>
+</html>
